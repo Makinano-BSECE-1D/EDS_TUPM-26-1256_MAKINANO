@@ -4,8 +4,8 @@ Engineering Data Analytics Web Application, Computer Programming 1 Final Project
 
 - **Student:** Makinano, TUPM-26-1256
 - **Topic ID:** AIM-03, Pillar 6 AI and Predictive Maintenance, Thermal Overload Prediction
-- **Dataset:** Smart Manufacturing IIoT Operations Data (Kaggle, Colabsss), [PASTE KAGGLE URL]
-- **License:** CC0: Public Domain. The data is synthetic (simulated); this is disclosed in the app and the paper.
+- **Dataset:** Smart Manufacturing IIoT Operations Data (Kaggle, Colabsss), [(https://www.kaggle.com/datasets/colabsss/smart-manufacturing-iiot-operations-data)]
+- **License:** CC0: Public Domain. The dataset card does not state how the records were generated; the regular timestamp pattern suggests simulation, which is noted in the app and the paper.
 - **Variables:** `temperature_c` (°C), `motor_current_amp` (A), `load_percent` (%), `operation_state` (Normal / Warning / Overload / Fault), plus `timestamp`, `machine_id`, `machine_type`, `shift_type`.
 - **Unique filter:** `machine_type = Industrial_Pump` and `shift_type` in (Evening, Night). Change it in `config.py` to the instructor-approved filter.
 - **Comparison groups:** Normal vs Overload (`operation_state`). Labels are used as given; no overload forecast is claimed.
@@ -49,7 +49,7 @@ Animated Sign In / Sign Up / Sign Out pages, the `analysis/` pipeline, a protect
 8. **Export**: `outputs/static/`, `outputs/animations/`, `outputs/tables/` (cleaned data, statistics, group comparison, cleaning summary JSON).
 
 ## Known limitations
-- The dataset is synthetic, so findings describe the simulation, not real motors.
+- The dataset card does not document how the records were generated, and the regular timestamps suggest simulation, so findings describe this dataset only.
 - `temperature_c` is the machine operating temperature, not a direct motor winding temperature.
 - Records come from many machines in random order (about 40 rows per machine), so animations show the fleet over time, not one machine continuously.
 - Pearson r measures linear association only and does not show causation.

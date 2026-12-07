@@ -14,13 +14,11 @@ from models import User, db
 
 login_manager = LoginManager()
 csrf = CSRFProtect()
-OUTPUT_FOLDERS = {"static", "animations", "tables"}  # only these folders can be served
+OUTPUT_FOLDERS = {"static", "animations", "tables"}
 
 
 def create_app():
     app = Flask(__name__)
-    # Set SECRET_KEY in the environment for real use (see README). Without it a random
-    # key is made at start-up, which signs everyone out whenever the app restarts.
     app.config["SECRET_KEY"] = os.environ.get("SECRET_KEY") or secrets.token_hex(32)
     app.config["SQLALCHEMY_DATABASE_URI"] = "sqlite:///users.db"  # saved in instance/
     app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
@@ -40,7 +38,6 @@ def create_app():
     with app.app_context():
         db.create_all()
 
-    # ------------------------------------------------------------------ auth
     @app.route("/")
     def index():
         return redirect(url_for("dashboard" if current_user.is_authenticated else "login"))
@@ -68,7 +65,7 @@ def create_app():
             if user and user.check_password(form.password.data):
                 login_user(user, remember=form.remember.data)
                 nxt = request.args.get("next", "")
-                if nxt.startswith("/") and not nxt.startswith("//"):  # only local redirects
+                if nxt.startswith("/") and not nxt.startswith("//"):
                     return redirect(nxt)
                 return redirect(url_for("dashboard"))
             flash("Incorrect username or password. Check both and try again.", "error")
@@ -79,7 +76,6 @@ def create_app():
         logout_user()
         return render_template("logout.html")
 
-    # ------------------------------------------------------------- dashboard
     @app.route("/dashboard")
     @login_required
     def dashboard():
@@ -95,7 +91,7 @@ def create_app():
             flash(f"Analysis finished: {summary['rows_analyzed']} cleaned observations.", "success")
         except PipelineError as exc:
             flash(str(exc), "error")
-        except Exception:  # unexpected: keep the details in the terminal, show a safe message
+        except Exception:
             app.logger.exception("Pipeline failed")
             flash("The analysis failed unexpectedly. Check the terminal for the error details.", "error")
         return redirect(url_for("dashboard"))

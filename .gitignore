@@ -1,15 +1,11 @@
-# secrets and private data
 .env
 instance/
 *.db
-# virtual environments
 venv/
 .venv/
 env/
-# Python cache
 __pycache__/
 *.pyc
-# OS / editor
 .DS_Store
 .vscode/
 .idea/
