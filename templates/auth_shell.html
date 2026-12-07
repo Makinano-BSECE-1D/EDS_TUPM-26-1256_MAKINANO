@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block body_class %}auth {% block shell_class %}{% endblock %}{% endblock %}
+{% block content %}
+<main class="auth-grid">
+  <section class="heat-field" aria-hidden="true">
+    <span class="blob b1"></span><span class="blob b2"></span><span class="blob b3"></span>
+    <div class="heat-copy">
+      <h1>{% block headline %}Find the load where motors start running hot.{% endblock %}</h1>
+      <p>{% block subline %}Temperature, current and load readings from industrial machines, analyzed in one place.{%
+        endblock %}</p>
+    </div>
+  </section>
+  <section class="form-side">
+    <div class="auth-card">{% block form_area %}{% endblock %}</div>
+  </section>
+</main>
+{% endblock %}

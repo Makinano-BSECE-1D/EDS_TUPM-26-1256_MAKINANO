@@ -1,0 +1,14 @@
+{% extends "auth_shell.html" %}
+{% block title %}Signed out · Overload Watch{% endblock %}
+{% block shell_class %}cooling{% endblock %}
+{% block headline %}Session closed. Cooling down.{% endblock %}
+{% block subline %}Your dashboard is locked until you sign in again.{% endblock %}
+{% block form_area %}
+<svg class="tick" viewBox="0 0 52 52" aria-hidden="true">
+    <circle cx="26" cy="26" r="23" />
+    <path d="M15 27l8 8 15-17" />
+</svg>
+<h2>You are signed out</h2>
+<p class="lead">Results stay protected: opening the dashboard link again asks you to sign in.</p>
+<a class="btn primary wide" href="{{ url_for('login') }}">Sign in again</a>
+{% endblock %}

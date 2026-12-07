@@ -1,0 +1,15 @@
+{% extends "auth_shell.html" %}
+{% from "_macros.html" import field %}
+{% block title %}Sign in · Overload Watch{% endblock %}
+{% block form_area %}
+<h2>Sign in</h2>
+<p class="lead">Open the thermal overload dashboard.</p>
+<form method="post" novalidate>
+  {{ form.hidden_tag() }}
+  {{ field(form.username, "username") }}
+  {{ field(form.password, "current-password") }}
+  <label class="check">{{ form.remember }} {{ form.remember.label.text }}</label>
+  {{ form.submit(class="btn primary wide") }}
+</form>
+<p class="alt">New here? <a href="{{ url_for('register') }}">Create an account</a></p>
+{% endblock %}

@@ -1,0 +1,269 @@
+{% extends "base.html" %}
+{% block title %}Dashboard · Overload Watch{% endblock %}
+{% block body_class %}dash{% endblock %}
+{% block content %}
+<main class="wrap">
+  <div class="head">
+    <div>
+      <h1>{{ s.title if s else cfg.PROJECT_TITLE }}</h1>
+      <p class="muted">Topic {{ cfg.TOPIC_ID }}{% if s %} · last run {{ s.generated_at }}{% endif %}</p>
+    </div>
+    <form method="post" action="{{ url_for('run_analysis') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button class="btn primary" type="submit">{{ "Refresh results" if s else "Run analysis" }}</button>
+    </form>
+  </div>
+
+  {% if not s %}
+  <div class="empty">
+    {% if not has_data %}
+    <h2>Add the dataset first</h2>
+    <p>Download the CSV from Kaggle, place it in the <code>data/</code> folder, then select Run analysis.</p>
+    {% else %}
+    <h2>No results yet</h2>
+    <p>Select Run analysis to load, filter, clean and analyze the dataset.</p>
+    {% endif %}
+  </div>
+  {% else %}
+
+  <section>
+    <h2>Dataset and subset</h2>
+    <dl class="facts">
+      <div>
+        <dt>Dataset</dt>
+        <dd>{{ s.dataset }}<br><span class="muted">{{ s.license }} · {{ s.file }}</span></dd>
+      </div>
+      <div>
+        <dt>Source</dt>
+        <dd>{{ s.dataset_url }}<br><span class="muted">{{ s.note }}</span></dd>
+      </div>
+      <div>
+        <dt>Selected subset</dt>
+        <dd>{% for k, v in s.subset.filter.items() %}{{ k }} = {{ v if v is string else v|join(", ") }}{% if not
+          loop.last %}; {% endif %}{% endfor %}{% if s.subset.date_start or s.subset.date_end %}<br>dates {{
+          s.subset.date_start or "start" }} to {{ s.subset.date_end or "end" }}{% endif %}</dd>
+      </div>
+      <div>
+        <dt>Time range</dt>
+        <dd>{{ s.time_range[0] }}<br>to {{ s.time_range[1] }}</dd>
+      </div>
+      <div>
+        <dt>Observations analyzed</dt>
+        <dd class="big">{{ s.rows_analyzed }}</dd><span class="muted">of {{ s.rows_loaded }} loaded</span>
+      </div>
+    </dl>
+  </section>
+
+  <section>
+    <h2>Pipeline and cleaning summary</h2>
+    <div class="result">
+      <div class="scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>Stage</th>
+              <th class="num">Rows kept</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for f in s.filter_steps %}<tr>
+              <td>{{ f.condition }}</td>
+              <td class="num">{{ f.rows }}</td>
+            </tr>{% endfor %}
+            <tr>
+              <td>Dropped for missing key values</td>
+              <td class="num">{{ s.cleaning.rows_after_dropping_missing }}</td>
+            </tr>
+            <tr>
+              <td>Duplicates removed: {{ s.cleaning.duplicates_removed }}</td>
+              <td class="num">{{ s.cleaning.rows_after_dropping_missing - s.cleaning.duplicates_removed }}</td>
+            </tr>
+            <tr>
+              <td>Invalid values removed: {{ s.cleaning.invalid_values_removed }}</td>
+              <td class="num"><strong>{{ s.cleaning.final_rows }}</strong></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="finding">
+        <p><strong>Missing values</strong> in key columns before cleaning:
+          {% for c, n in s.cleaning.missing_values_per_key_column.items() %}{{ c }} {{ n }}{% if not loop.last %}, {%
+          endif %}{% endfor %}.</p>
+        <p>Rule: rows missing a key variable are dropped, not filled in, so no observation is invented. Outliers are
+          flagged, never removed. Units: {{ s.standardize.unit_conversions }}.</p>
+        <p>Conversion failures: {% for k, v in s.standardize.items() if k.startswith("conversion") %}{{
+          k.replace("conversion_failures_", "") }} {{ v }}{% if not loop.last %}, {% endif %}{% endfor %}.</p>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Cleaned data preview</h2>
+    <div class="scroll">
+      <table class="small">
+        <thead>
+          <tr>{% for c in s.preview.columns %}<th>{{ c }}</th>{% endfor %}</tr>
+        </thead>
+        <tbody>{% for row in s.preview.rows %}<tr>{% for c in s.preview.columns %}<td>{{ row[c] }}</td>{% endfor %}</tr>
+          {% endfor %}</tbody>
+      </table>
+    </div>
+  </section>
+
+  <section>
+    <h2>Statistical results</h2>
+    <p class="muted">Variance and standard deviation use the sample definition (ddof = {{ s.ddof }}). Skewness is the
+      Fisher-Pearson moment coefficient g1.</p>
+
+    <h3>Descriptive statistics</h3>
+    <div class="result">
+      <div class="scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>Variable</th>
+              <th>Unit</th>
+              <th class="num">Count</th>
+              <th class="num">Mean</th>
+              <th class="num">Median</th>
+              <th class="num">Std dev</th>
+              <th class="num">Variance</th>
+            </tr>
+          </thead>
+          <tbody>{% for v, d in s.analysis.descriptive.items() %}<tr>
+              <td>{{ v }}</td>
+              <td>{{ s.units[v] }}</td>
+              <td class="num">{{ d.count }}</td>
+              <td class="num">{{ "%.2f"|format(d.mean) }}</td>
+              <td class="num">{{ "%.2f"|format(d.median) }}</td>
+              <td class="num">{{ "%.2f"|format(d.std) }}</td>
+              <td class="num">{{ "%.2f"|format(d.variance) }}</td>
+            </tr>{% endfor %}</tbody>
+        </table>
+      </div>
+      <p class="finding">{{ s.analysis.interpretation.descriptive }}</p>
+    </div>
+
+    <h3>Distribution</h3>
+    <div class="result">
+      <div class="scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>Variable</th>
+              <th class="num">Skewness</th>
+              <th class="num">Range</th>
+              <th class="num">Q1</th>
+              <th class="num">Q3</th>
+              <th class="num">IQR</th>
+            </tr>
+          </thead>
+          <tbody>{% for v, d in s.analysis.distribution.items() %}<tr>
+              <td>{{ v }} ({{ s.units[v] }})</td>
+              <td class="num">{{ "%.2f"|format(d.skewness) }}</td>
+              <td class="num">{{ "%.2f"|format(d.range) }}</td>
+              <td class="num">{{ "%.2f"|format(d.q1) }}</td>
+              <td class="num">{{ "%.2f"|format(d.q3) }}</td>
+              <td class="num">{{ "%.2f"|format(d.iqr) }}</td>
+            </tr>{% endfor %}</tbody>
+        </table>
+      </div>
+      <p class="finding">{{ s.analysis.interpretation.distribution }}</p>
+    </div>
+
+    <h3>Outlier assessment (IQR rule)</h3>
+    <div class="result">
+      <div class="scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>Variable</th>
+              <th class="num">Lower fence</th>
+              <th class="num">Upper fence</th>
+              <th class="num">Flagged</th>
+              <th class="num">Share</th>
+            </tr>
+          </thead>
+          <tbody>{% for v, d in s.analysis.outliers.items() %}<tr>
+              <td>{{ v }}</td>
+              <td class="num">{{ "%.2f"|format(d.lower_fence) }}</td>
+              <td class="num">{{ "%.2f"|format(d.upper_fence) }}</td>
+              <td class="num">{{ d.flagged }}</td>
+              <td class="num">{{ "%.1f"|format(d.percent) }}%</td>
+            </tr>{% endfor %}</tbody>
+        </table>
+      </div>
+      <p class="finding">{{ s.analysis.interpretation.outliers }}</p>
+    </div>
+
+    <h3>Correlation</h3>
+    <div class="result">
+      <dl class="facts one">
+        <div>
+          <dt>Pearson r: motor current vs temperature</dt>
+          <dd class="big">{{ "%.3f"|format(s.analysis.correlation.r) }}</dd><span class="muted">n = {{
+            s.analysis.correlation.n }}</span>
+        </div>
+        <div>
+          <dt>Pearson r: load vs temperature</dt>
+          <dd class="big">{{ "%.3f"|format(s.analysis.correlation.r_load) }}</dd>
+        </div>
+      </dl>
+      <p class="finding">{{ s.analysis.interpretation.correlation }}</p>
+    </div>
+
+    <h3>Group comparison</h3>
+    <div class="result">
+      <div class="scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>Group</th>
+              <th>Variable</th>
+              <th class="num">n</th>
+              <th class="num">Mean</th>
+              <th class="num">Median</th>
+              <th class="num">Std dev</th>
+            </tr>
+          </thead>
+          <tbody>{% for g in s.analysis.groups %}<tr>
+              <td>{{ g.group }}</td>
+              <td>{{ g.variable }} ({{ g.unit }})</td>
+              <td class="num">{{ g.count }}</td>
+              <td class="num">{{ "%.2f"|format(g.mean) }}</td>
+              <td class="num">{{ "%.2f"|format(g.median) }}</td>
+              <td class="num">{{ "%.2f"|format(g.std) }}</td>
+            </tr>{% endfor %}</tbody>
+        </table>
+      </div>
+      <p class="finding">{{ s.analysis.interpretation.groups }}</p>
+    </div>
+  </section>
+
+  <section>
+    <h2>Static graphs</h2>
+    <div class="graphs">
+      {% for g in s.graphs %}
+      <figure><img src="{{ url_for('outputs', folder='static', filename=g.file) }}"
+          alt="{{ g.kind }}: {{ g.question }}">
+        <figcaption><strong>{{ g.kind }}.</strong> {{ g.question }}</figcaption>
+      </figure>
+      {% endfor %}
+    </div>
+  </section>
+
+  <section>
+    <h2>Data animations</h2>
+    {% for a in s.animations %}
+    <div class="anim">
+      <h3>{{ a.title }}</h3>
+      <iframe src="{{ url_for('outputs', folder='animations', filename=a.file) }}" title="{{ a.title }}"
+        loading="lazy"></iframe>
+      <p class="finding"><strong>Variable and scale.</strong> {{ a.variable }}<br><strong>What each frame
+          shows.</strong> {{ a.reveal }}</p>
+    </div>
+    {% endfor %}
+  </section>
+  {% endif %}
+</main>
+{% endblock %}
